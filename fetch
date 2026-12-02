@@ -3,6 +3,7 @@
 from os.path import isdir, isfile
 import tempfile
 import sys
+import tomllib
 import subprocess as sp
 from pathlib import Path
 
@@ -23,28 +24,54 @@ def increment_fdupe(dir:Path,suffix:str):
 
     return dir
 
-def main():
+def load_manifest(path: str, features: list[str]):
+    with open(path,"r") as f:
+        manifest = tomllib.loads(f.read())
+        feat_list = manifest["features"] 
+
+        if "*" in features:
+            for feat in feat_list:
+                TEMPLATE_FILES.extend(feat_list[feat])
+            return
+
+        for feat in features:
+            if feat not in feat_list: 
+                print("Unknown feature: ",feat)
+                continue
+            TEMPLATE_FILES.extend(feat_list[feat])
+
+def copy_tempfiles(src_dir: Path,patterns: list[str]):
+
+    for entry in patterns:
+        for src in src_dir.glob(entry):
+            dst = Path.cwd().joinpath(src.relative_to(src_dir))
+            if isdir(src): Path(dst).mkdir(parents=True,exist_ok=True)
+            else:
+                Path(dst).parent.mkdir(parents=True,exist_ok=True)
+                print(src,"->",increment_fdupe(dst,".bak"))
+                _ = Path(src).copy(increment_fdupe(dst,".bak"))
+
+def fetch_template(repo:str,branch:str,features:list[str]):
     with tempfile.TemporaryDirectory() as tmp_dir:
-        res = sp.run(["git clone -b "+BRANCH_NAME+" "+REPO_URL+" "+BRANCH_NAME],shell=True,cwd=tmp_dir,capture_output=True,text=True)
+        res = sp.run(["git clone -b "+branch+" "+repo+" "+branch],shell=True,cwd=tmp_dir,capture_output=True,text=True)
         if res.returncode!=0:
             print("Template fetch failed with following error:")
             print(res.stderr)
             print(res.stdout)
             exit(1)
 
-        with open(f"{tmp_dir}/{BRANCH_NAME}/manifest.list","r") as f:
-            TEMPLATE_FILES = f.read().split("\n")[:-1]
-        
-        src_dir= Path(f"{tmp_dir}/{BRANCH_NAME}/")
+        if not Path(f"{tmp_dir}/{BRANCH_NAME}/manifest.toml").is_file():
+            print("Manifest file was not found in fetched template")
+            print(f"Branch: {BRANCH_NAME}")
+            print(f"Features: {features}")
+            exit(0)
 
-        for entry in TEMPLATE_FILES:
-            for src in src_dir.glob(entry):
-                dst = Path.cwd().joinpath(src.relative_to(src_dir))
-                if isdir(src): Path(dst).mkdir(parents=True,exist_ok=True)
-                else:
-                    Path(dst).parent.mkdir(parents=True,exist_ok=True)
-                    print(src,"->",increment_fdupe(dst,".bak"))
-                    _ = Path(src).copy(increment_fdupe(dst,".bak"))
+        load_manifest(f"{tmp_dir}/{BRANCH_NAME}/manifest.toml",features)
+        src_dir= Path(f"{tmp_dir}/{BRANCH_NAME}/")
+        copy_tempfiles(src_dir,TEMPLATE_FILES)
+
+def main():
+    fetch_template(REPO_URL,sys.argv[1],sys.argv[2].split(','))
 
 if __name__ == "__main__":
     main()
