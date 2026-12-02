@@ -1,15 +1,15 @@
 [features]
 base=[
-  "build/",
+  "build/*",
   ".gitignore",
   "CMakeLists.txt",
   "Config.cmake.in",
 ]
 component=[
-  "component1/include",
-  "component1/src",
+  "component1/include/*",
+  "component1/src/*",
   "component1/CMakeLists.txt",
 ]
 component_testkit=[
-  "component1/tests"
+  "component1/tests/*"
 ]
