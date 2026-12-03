@@ -11,5 +11,6 @@ component=[
   "component1/CMakeLists.txt",
 ]
 component_testkit=[
+  "component1/tests/*",
   "component1/tests/*/*"
 ]
