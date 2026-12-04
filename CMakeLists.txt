@@ -44,7 +44,7 @@ if(${USE_ASAN})
 endif()
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND USE_ASAN)
-  target_compile_definitions(${PROJECT_NAME} INTERFACE $<$<BOOL:${USE_ASAN}>: -fsanitize=address>)
+  target_compile_options(${PROJECT_NAME} INTERFACE $<$<BOOL:${USE_ASAN}>: -fsanitize=address>)
 endif()
 
 # MSVC specific flags
